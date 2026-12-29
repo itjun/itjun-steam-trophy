@@ -2,8 +2,9 @@
 
   <PropertyGroup>
     <AssemblyTitle>Steam Achievement Manager Worker</AssemblyTitle>
-    <Company>Gibbed</Company>
-    <Authors>Gibbed</Authors>
+    <Company>itjun</Company>
+    <Product>itjun-steam-trophy</Product>
+    <Authors>Gibbed;itjun</Authors>
     <Description>Steam statistics worker subprocess for the Steam Achievement Manager.</Description>
     <Copyright>Copyright © Gibbed 2019</Copyright>
   </PropertyGroup>
@@ -13,7 +14,7 @@
     <FileVersion>7.1.0.0</FileVersion>
   </PropertyGroup>
   <PropertyGroup>
-    <RepositoryUrl>https://github.com/gibbed/SteamAchievementManager/</RepositoryUrl>
+    <RepositoryUrl>https://github.com/itjun/itjun-steam-trophy</RepositoryUrl>
     <RepositoryType>Git</RepositoryType>
   </PropertyGroup>
   <PropertyGroup>

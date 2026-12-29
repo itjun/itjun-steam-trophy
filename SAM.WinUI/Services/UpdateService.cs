@@ -68,7 +68,7 @@ namespace SAM.WinUIApp.Services
     /// </summary>
     public sealed class UpdateService
     {
-        private const string RepoUrl = "https://github.com/itjun/SteamAchievementManager";
+        private const string RepoUrl = "https://github.com/itjun/itjun-steam-trophy";
         private const string ManifestUrl = RepoUrl + "/releases/latest/download/update-manifest.json";
 
         /// <summary>

@@ -33,7 +33,7 @@ RELEASES_DIR = REPO / "Releases"
 PACK_ID = "SteamAchievementManager"
 PACK_TITLE = "Steam Achievement Manager"
 MAIN_EXE = "SAM.WinUI.exe"
-REPO_URL = "https://github.com/itjun/SteamAchievementManager"
+REPO_URL = "https://github.com/itjun/itjun-steam-trophy"
 
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 

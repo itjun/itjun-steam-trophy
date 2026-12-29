@@ -1,18 +1,16 @@
-# Steam Achievement Manager
+# itjun-steam-trophy
 
-Steam Achievement Manager (SAM) is a lightweight, portable application used to manage achievements and statistics in the popular PC gaming platform Steam. This application requires the [Steam client](https://store.steampowered.com/about/), a Steam account and network access. Steam must be running and the user must be logged in.
+[Steam 成就管理器](https://itjun.github.io/itjun-steam-trophy/)  /  [本地构建](#building)
 
-This is the code for SAM. The closed-source version originally released in 2008, last major release in 2011, and last updated in 2013 (a hotfix). The code is being made available so that those interested can do as they like with it.
+在 Windows 上搜索 Steam 游戏，查看成就进度和解锁条件，管理成就和统计数据。客户端使用 WinUI 3，支持浅色、深色和跟随系统。
 
-This fork modernized the client in three steps:
+使用前请启动 Steam 并登录。统计数据默认只读，启用编辑后才能修改。保存前请核对改动，重置成就后无法恢复原来的解锁时间。
 
-1. **WinForms → WPF** (removed): single-window WPF/.NET 8 rewrite with a self-hosted stats worker.
-2. **x64 pivot**: loads Steam's own `steamclient64.dll` directly (32-bit systems are no longer supported).
-3. **WinUI 3 + Fluent 2** (current): the UI is built with WinUI 3 on Windows App SDK 2.5, redesigned per the Fluent 2 design language.
+本项目由 itjun 独立维护，基于 Rick（gibbed）的 [Steam Achievement Manager](https://github.com/gibbed/SteamAchievementManager) 修改。保留原项目的 [zlib 许可证](LICENSE.txt)。客户端已改为 x64 架构，使用独立进程读写游戏统计。
 
 ## Building
 
-Requirements: .NET SDK (8.0+ target, building with 10.x), Windows 10 1809+ x64, NuGet feed access.
+Requirements: .NET SDK (8.0+ target, building with 10.x), Windows 10 version 2004 or later (x64), NuGet feed access.
 
 ```
 dotnet build SAM.sln -c Debug -p:Platform=x64

@@ -22,7 +22,7 @@ permissions:
   contents: write
 
 env:
-  REPO_URL: https://github.com/itjun/SteamAchievementManager
+  REPO_URL: https://github.com/${{ github.repository }}
   # packId = 更新身份与包名（不能叫 SAM：与数据目录 %LOCALAPPDATA%\SAM 同名冲突）
   PACK_ID: SteamAchievementManager
 
