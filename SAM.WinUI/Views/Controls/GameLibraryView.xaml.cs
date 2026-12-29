@@ -38,6 +38,24 @@ namespace SAM.WinUIApp.Views.Controls
             this.GameGrid.ContainerContentChanging += this.OnGameGridContainerContentChanging;
         }
 
+        private void OnGridLoaded(object sender, RoutedEventArgs e) => this.ResizeCovers();
+
+        private void OnGridSizeChanged(object sender, SizeChangedEventArgs e) => this.ResizeCovers();
+
+        private void ResizeCovers()
+        {
+            if (this.GameGrid.ItemsPanelRoot is not ItemsWrapGrid panel || this.GameGrid.ActualWidth <= 0)
+            {
+                return;
+            }
+
+            // 保留虚拟化，按当前可用宽度均分列，封面接近 Steam 横图的比例。
+            var width = this.GameGrid.ActualWidth;
+            var columns = Math.Max(1, (int)Math.Round(width / 300));
+            panel.ItemWidth = Math.Floor(width / columns);
+            panel.ItemHeight = Math.Round((panel.ItemWidth - 16) / 2.1) + 50;
+        }
+
         private void OnGameGridContainerContentChanging(
             Microsoft.UI.Xaml.Controls.ListViewBase sender,
             ContainerContentChangingEventArgs args)

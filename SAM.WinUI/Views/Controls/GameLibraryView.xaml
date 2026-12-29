@@ -16,10 +16,28 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- Fluent 2 游戏库重设计：
-         页头 Title + CommandBar；AutoSuggestBox 搜索 + 分段筛选；
-         列表从行布局改为 GridView 卡片网格（ItemsWrapGrid 虚拟化 + 容器实现时懒加载图标）。 -->
-    <Grid Margin="36,24,36,16">
+    <Grid Margin="28,16,28,0">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Compact">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SearchBox.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="Filters.(Grid.Row)" Value="1" />
+                        <Setter Target="Filters.(Grid.Column)" Value="0" />
+                        <Setter Target="Filters.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="Filters.HorizontalAlignment" Value="Stretch" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="880" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -30,13 +48,13 @@
         <!-- 页头：标题 + 命令区 -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <TextBlock Text="游戏库" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
 
-            <CommandBar Grid.Column="1" Background="Transparent" DefaultLabelPosition="Right"
+            <CommandBar Grid.Column="1" HorizontalAlignment="Right" Background="Transparent" DefaultLabelPosition="Right"
                         VerticalAlignment="Center" IsOpen="False">
                 <AppBarButton Icon="People" Label="检测共享"
                               Command="{Binding DetectFamilySharingCommand}"
@@ -51,54 +69,42 @@
             </CommandBar>
         </Grid>
 
-        <!-- 工具行：搜索（AutoSuggestBox）+ 分段筛选 -->
-        <Grid Grid.Row="1" Margin="0,20,0,12" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="200" MaxWidth="420" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="搜索游戏..."
-                            QueryIcon="Find"
+        <Grid Grid.Row="1" Margin="0,16,0,8" ColumnSpacing="12" RowSpacing="8"
+              ColumnDefinitions="4*,6*,Auto" RowDefinitions="Auto,Auto">
+            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="搜索游戏" QueryIcon="Find"
+                            AutomationProperties.Name="搜索游戏" HorizontalAlignment="Stretch"
                             Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-            <!-- 所有权筛选：全部 / 自购 / 家庭共享（与侧栏类型分类正交） -->
-            <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center"
-                    ToolTipService.ToolTip="按所有权筛选">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="全部" GroupName="OwnershipFilter"
-                                 IsChecked="{Binding OwnershipIsAll, Mode=TwoWay}" />
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="自购" GroupName="OwnershipFilter"
-                                 IsChecked="{Binding OwnershipIsOwned, Mode=TwoWay}" />
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="共享" GroupName="OwnershipFilter"
-                                 IsChecked="{Binding OwnershipIsShared, Mode=TwoWay}" />
-                </StackPanel>
-            </Border>
-
-            <!-- 安装状态筛选：全部 / 已下载 / 未下载 -->
-            <Border Grid.Column="2" Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center"
-                    ToolTipService.ToolTip="按本机安装状态筛选">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="全部" GroupName="InstallFilter"
-                                 IsChecked="{Binding InstallIsAll, Mode=TwoWay}" />
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="已下载" GroupName="InstallFilter"
-                                 IsChecked="{Binding InstallIsInstalled, Mode=TwoWay}" />
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="未下载" GroupName="InstallFilter"
-                                 IsChecked="{Binding InstallIsNotInstalled, Mode=TwoWay}" />
-                </StackPanel>
-            </Border>
+            <Grid x:Name="Filters" Grid.Column="1" ColumnDefinitions="*,*,*" ColumnSpacing="10" HorizontalAlignment="Left">
+                <ComboBox AutomationProperties.Name="来源" ItemsSource="{Binding OwnershipOptions}"
+                          DisplayMemberPath="Label" HorizontalAlignment="Stretch"
+                          SelectedItem="{Binding Ownership, Mode=TwoWay}" />
+                <ComboBox Grid.Column="1" AutomationProperties.Name="下载状态" ItemsSource="{Binding InstallOptions}"
+                          DisplayMemberPath="Label" HorizontalAlignment="Stretch"
+                          SelectedItem="{Binding Install, Mode=TwoWay}" />
+                <ComboBox Grid.Column="2" AutomationProperties.Name="类型" ItemsSource="{Binding Categories}"
+                          DisplayMemberPath="DisplayName" HorizontalAlignment="Stretch"
+                          SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" />
+            </Grid>
+            <StackPanel x:Name="GameCount" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                        ToolTipService.ToolTip="{Binding Main.StatusText}">
+                <TextBlock Text="共" Margin="0,0,4,0" />
+                <TextBlock Text="{Binding Games.Count}" />
+                <TextBlock Text="款游戏" Margin="4,0,0,0" />
+            </StackPanel>
         </Grid>
 
-        <InfoBar Grid.Row="2" Margin="0,0,0,12"
-                 IsOpen="{Binding UsedFallback, Mode=TwoWay}"
-                 Title="游戏列表下载失败"
-                 Message="已回退到默认列表，请检查网络后刷新重试。"
-                 Severity="Warning" />
+        <StackPanel Grid.Row="2">
+            <InfoBar Margin="0,0,0,4" IsOpen="{Binding UsedFallback, Mode=TwoWay}"
+                     Title="游戏列表下载失败" Message="已回退到默认列表，请检查网络后刷新重试。" Severity="Warning" />
+            <InfoBar Margin="0,0,0,4" IsOpen="{Binding ShowSharingResult, Mode=TwoWay}"
+                     Message="{Binding SharingResult}" />
+        </StackPanel>
 
         <!-- 游戏卡片网格 -->
-        <Grid Grid.Row="3">
-            <GridView x:Name="GameGrid"
+        <Grid Grid.Row="3" RowDefinitions="*,Auto">
+            <TextBlock Grid.Row="1" Text="{Binding Main.StatusText}" Margin="0,6,0,10"
+                       Visibility="{Binding DetectFamilySharingCommand.IsRunning, Converter={StaticResource BoolToVisibilityConverter}}" />
+            <GridView x:Name="GameGrid" Margin="-8,0,-8,0" SizeChanged="OnGridSizeChanged" Loaded="OnGridLoaded"
                       ItemsSource="{Binding Games}"
                       SelectionMode="Single"
                       IsItemClickEnabled="True"
@@ -113,7 +119,7 @@
                       ScrollViewer.IsVerticalRailEnabled="True">
                 <GridView.ItemContainerStyle>
                     <Style TargetType="GridViewItem">
-                        <Setter Property="Margin" Value="0,0,12,12" />
+                        <Setter Property="Margin" Value="0" />
                         <Setter Property="Padding" Value="0" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -123,71 +129,43 @@
                 </GridView.ItemContainerStyle>
                 <GridView.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <ItemsWrapGrid Orientation="Horizontal" ItemWidth="232" />
+                        <ItemsWrapGrid Orientation="Horizontal" />
                     </ItemsPanelTemplate>
                 </GridView.ItemsPanel>
                 <GridView.ItemTemplate>
                     <DataTemplate x:DataType="vm:GameItemViewModel">
-                        <Border Style="{StaticResource SurfaceCard}" Width="220" Padding="10"
-                                CornerRadius="{StaticResource CardRadius}">
-                            <StackPanel Spacing="8">
-                                <!-- 图标区：懒加载由 GridView.ContainerContentChanging 驱动
-                                    （Image.Loading 触发时 DataContext 尚未继承就位，WinUI 时机竞态） -->
-                                <Border Height="84" CornerRadius="4"
-                                        Background="{ThemeResource SubtleFillColorTertiaryBrush}">
-                                    <Image Source="{Binding Icon}" Stretch="Uniform" Margin="6" />
-                                </Border>
-
-                                <!-- 名称（最多两行）；Tooltip 保留英文原名对照（补中文名后便于辨认） -->
+                        <Grid RowDefinitions="*,Auto" Margin="8,4,8,18" ToolTipService.ToolTip="{Binding Details}">
+                            <Border CornerRadius="5" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <Grid>
+                                    <FontIcon Glyph="&#xE8F1;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <Border>
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="{Binding Icon}" Stretch="UniformToFill" />
+                                        </Border.Background>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <Grid Grid.Row="1" Margin="0,8,0,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                                 <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongTextBlockStyle}"
-                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                           MinHeight="40"
-                                           ToolTipService.ToolTip="{Binding OriginalName}" />
-
-                                <!-- 徽章行：家庭共享（唯一强调色）+ 已下载弱徽标
-                                     （图标字号取规范档 16；芯片文字 ≥12px 最小可读） -->
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Border Visibility="{Binding IsFamilyShared, Converter={StaticResource BoolToVisibilityConverter}}"
-                                            Background="{ThemeResource FamilySharedBackgroundBrush}"
-                                            BorderBrush="{ThemeResource FamilySharedBorderBrush}" BorderThickness="1"
-                                            CornerRadius="4" Padding="7,2"
-                                            ToolTipService.ToolTip="来自 Steam 家庭共享（所有者是家庭成员，非本人购买）">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <FontIcon Glyph="&#xE716;" FontSize="16"
-                                                      Foreground="{ThemeResource FamilySharedTextBrush}" />
-                                            <TextBlock Text="共享" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold"
-                                                       Foreground="{ThemeResource FamilySharedTextBrush}" />
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVisibilityConverter}}"
-                                            Background="{ThemeResource SubtleFillColorTertiaryBrush}"
-                                            CornerRadius="4" Padding="7,2"
-                                            ToolTipService.ToolTip="已下载到本机（来自 Steam 库目录扫描）">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <FontIcon Glyph="&#xE73E;" FontSize="16"
-                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                            <TextBlock Text="已下载" Style="{StaticResource CaptionTextBlockStyle}"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                    </Border>
+                                           TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                            Visibility="{Binding IsFamilyShared, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <FontIcon Glyph="&#xE716;" FontSize="14" />
+                                    <TextBlock Text="共享" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
                                 </StackPanel>
-
-                                <!-- 第三行：类型 + App ID（三级信息） -->
-                                <StackPanel Orientation="Horizontal" Spacing="6" Opacity="0.75">
-                                    <TextBlock Text="{Binding TypeLabel}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                    <TextBlock Text="·" Style="{StaticResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                                            Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <FontIcon Glyph="&#xE896;" FontSize="14" />
+                                    <TextBlock Text="已下载" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
+                            </Grid>
+                        </Grid>
                     </DataTemplate>
                 </GridView.ItemTemplate>
             </GridView>
 
+            <TextBlock Text="{Binding Main.StatusText}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                       Margin="0,88,0,0" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}" />
             <!-- 加载中 -->
             <ProgressRing Grid.Row="0" IsIndeterminate="True"
                           Width="36" Height="36"

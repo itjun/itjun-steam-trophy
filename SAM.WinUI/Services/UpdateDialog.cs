@@ -128,6 +128,7 @@ namespace SAM.WinUIApp.Services
                 },
                 PrimaryButtonText = "立即更新",
                 DefaultButton = ContentDialogButton.Primary,
+                RequestedTheme = (App.MainHost?.Content as Microsoft.UI.Xaml.FrameworkElement)?.RequestedTheme ?? Microsoft.UI.Xaml.ElementTheme.Default,
                 XamlRoot = App.MainHost?.Content?.XamlRoot,
             };
 

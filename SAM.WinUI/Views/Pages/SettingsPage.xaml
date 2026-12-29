@@ -7,99 +7,61 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <!-- Fluent 2 设置页：字阶层级 + SurfaceCard 分卡 + 分段控件主题三选 -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="36,24,36,28" MaxWidth="760" HorizontalAlignment="Left" Spacing="4">
-
+        <StackPanel Margin="28,20,28,32">
             <TextBlock Text="设置" Style="{StaticResource TitleTextBlockStyle}" />
-
-            <!-- 外观 -->
-            <TextBlock Text="外观" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,20,0,8" />
-
-            <Border Style="{StaticResource SurfaceCard}" Padding="18,14,18,16">
-                <Grid ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="主题" Style="{StaticResource BodyTextBlockStyle}" />
-                        <TextBlock Text="深色模式适合配合 Steam 使用；跟随系统将随 Windows 外观自动切换。"
-                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                   TextWrapping="Wrap" Margin="0,0,24,0" />
-                    </StackPanel>
-
-                    <!-- 分段控件（WASDK 2.x 无原生 Segmented，沿用分段 RadioButton 方案） -->
-                    <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton Style="{StaticResource SegmentedItem}" Content="跟随系统" GroupName="ThemeMode"
-                                         IsChecked="{Binding IsSystemTheme, Mode=TwoWay}" />
-                            <RadioButton Style="{StaticResource SegmentedItem}" Content="浅色" GroupName="ThemeMode"
-                                         IsChecked="{Binding IsLightTheme, Mode=TwoWay}" />
-                            <RadioButton Style="{StaticResource SegmentedItem}" Content="深色" GroupName="ThemeMode"
-                                         IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
-                        </StackPanel>
-                    </Border>
+            <TextBlock Text="外观" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,10" />
+            <Border Style="{StaticResource SurfaceCard}" Padding="20,16" MinHeight="74">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
+                    <FontIcon Glyph="&#xE790;" />
+                    <TextBlock Grid.Column="1" Text="主题" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="2" AutomationProperties.Name="主题" Width="170"
+                              ItemsSource="{Binding ThemeOptions}" DisplayMemberPath="Label"
+                              SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}" />
                 </Grid>
             </Border>
 
-            <!-- 更新 -->
-            <TextBlock Text="更新" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,24,0,8" />
-
-            <Border Style="{StaticResource SurfaceCard}" Padding="18,14,18,16">
-                <StackPanel Spacing="12">
-
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel VerticalAlignment="Center" Spacing="4">
-                            <TextBlock Text="自动检查更新" Style="{StaticResource BodyTextBlockStyle}" />
-                            <TextBlock Text="启动时在后台检查新版本，有更新时弹窗询问。"
+            <TextBlock Text="更新" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,28,0,10" />
+            <Border Style="{StaticResource SurfaceCard}" Padding="20,0">
+                <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Padding="0,16" MinHeight="74">
+                        <FontIcon Glyph="&#xE895;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Text="自动检查更新" />
+                            <TextBlock Text="启动时检查是否有新版本" TextWrapping="Wrap"
                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                       TextWrapping="Wrap" Margin="0,0,24,0" />
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
-
-                        <ToggleSwitch Grid.Column="1" IsOn="{Binding AutoCheckUpdate, Mode=TwoWay}"
+                        <ToggleSwitch Grid.Column="2" IsOn="{Binding AutoCheckUpdate, Mode=TwoWay}"
+                                      AutomationProperties.Name="自动检查更新" MinWidth="0"
                                       OnContent="" OffContent="" VerticalAlignment="Center" />
                     </Grid>
-
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel VerticalAlignment="Center" Spacing="4">
-                            <TextBlock Text="手动检查" Style="{StaticResource BodyTextBlockStyle}" />
-                            <TextBlock Text="{Binding LastCheckText}" Style="{StaticResource CaptionTextBlockStyle}" />
-                            <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionTextBlockStyle}"
-                                       TextWrapping="Wrap" Margin="0,0,24,0" />
+                    <Border Style="{StaticResource RowSeparator}" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Padding="0,16" MinHeight="74">
+                        <FontIcon Glyph="&#xE896;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Text="手动检查" />
+                            <TextBlock Text="{Binding CheckDescription}" TextWrapping="Wrap"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       ToolTipService.ToolTip="{Binding LastCheckText}" />
                         </StackPanel>
-
-                        <Button Grid.Column="1" Content="检查更新" MinWidth="108" VerticalAlignment="Center"
+                        <Button Grid.Column="2" Content="检查更新" MinWidth="112" VerticalAlignment="Center"
                                 Command="{Binding CheckUpdateCommand}" />
                     </Grid>
-
                 </StackPanel>
             </Border>
 
-            <!-- 关于 -->
-            <TextBlock Text="关于" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,24,0,8" />
-
-            <Border Style="{StaticResource SurfaceCard}" Padding="18,14,18,16">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Steam 成就管理器（WinUI 版）" Style="{StaticResource BodyTextBlockStyle}" />
-                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
-                               Text="{Binding VersionLine}" />
-                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
-                               Text="统计与探测子进程：SAM.Worker；Steam 互操作：steamclient64.dll（x64）。" />
+            <TextBlock Text="关于" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,28,0,10" />
+            <Border Style="{StaticResource SurfaceCard}" Padding="18,16">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <Image Source="/Assets/SAM.ico" Width="40" Height="40" />
+                    <StackPanel VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Text="Steam 成就管理器" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{Binding VersionLine}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
-
         </StackPanel>
     </ScrollViewer>
 </Page>

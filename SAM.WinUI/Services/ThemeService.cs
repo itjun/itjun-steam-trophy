@@ -147,11 +147,7 @@ namespace SAM.WinUIApp.Services
 
         /// <summary>
         /// 标题栏按钮配色（ExtendsContentIntoTitleBar 后系统不跟随应用主题）。
-        /// 按钮背景必须对齐"通栏"实际显色——通栏是 NavigationView 内容层
-        /// （LayerFillColorDefault 半透明白）叠在底色/材质上，而非纯底色：
-        /// Win11 Mica 下给按钮填同款半透明层色（与通栏同样叠在云母上，含壁纸染色完全同色）；
-        /// 其余平台直接填合成后的实色（像素实测：浅 #F3F3F3⊕50%白=#F9F9F9、
-        /// 深 #202020⊕3%白=#272727），否则按钮条比通栏深一档形成竖直色带。
+        /// 标题栏独立于内容区，透明按钮直接透出窗口底色。
         /// </summary>
         private void UpdateCaptionButtons()
         {
@@ -176,27 +172,8 @@ namespace SAM.WinUIApp.Services
                     : Windows.UI.Color.FromArgb(0x33, 0x00, 0x00, 0x00);
                 titleBar.ButtonHoverBackgroundColor = hoverFill;
 
-                if (Environment.OSVersion.Version.Build >= 22000)
-                {
-                    // Mica：LayerFillColorDefault 同款半透明层（浅 50%白 / 深 3%白），
-                    // 叠在云母上与通栏（云母+内容层）完全同色；alpha=0 的纯透明
-                    // 反而比通栏少一层，会露出一条未提亮的按钮条。
-                    var layer = dark
-                        ? Windows.UI.Color.FromArgb(0x08, 0xFF, 0xFF, 0xFF)
-                        : Windows.UI.Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF);
-                    titleBar.ButtonBackgroundColor = layer;
-                    titleBar.ButtonInactiveBackgroundColor = layer;
-                }
-                else
-                {
-                    // 无材质平台的通栏合成实色（SolidBackgroundFillColorBase 叠
-                    // LayerFillColorDefault 后的实测结果）。
-                    var layerColor = dark
-                        ? Windows.UI.Color.FromArgb(255, 0x27, 0x27, 0x27)
-                        : Windows.UI.Color.FromArgb(255, 0xF9, 0xF9, 0xF9);
-                    titleBar.ButtonBackgroundColor = layerColor;
-                    titleBar.ButtonInactiveBackgroundColor = layerColor;
-                }
+                titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+                titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
             }
             catch
             {

@@ -72,11 +72,24 @@ namespace SAM.WinUIApp.ViewModels
         public bool CanToggle => this.IsProtected == false;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsChanged), nameof(StateText))]
         public partial bool PendingAchieved { get; set; }
 
         public bool IsChanged => this.PendingAchieved != this.Data.IsAchieved;
 
-        public string StateText => this.PendingAchieved == true ? "已解锁" : "未解锁";
+        public string StateGlyph => this.Data.IsAchieved ? "\uE785" : "\uE72E";
+
+        public string StateText
+        {
+            get
+            {
+                if (this.IsChanged)
+                {
+                    return this.PendingAchieved ? "待解锁" : "待锁定";
+                }
+                return this.Data.IsAchieved ? "已解锁" : "未解锁";
+            }
+        }
 
         public string UnlockText => this.Data.IsAchieved == true && this.Data.UnlockTime > 0
             ? DateTimeOffset.FromUnixTimeSeconds(this.Data.UnlockTime).LocalDateTime.ToString()

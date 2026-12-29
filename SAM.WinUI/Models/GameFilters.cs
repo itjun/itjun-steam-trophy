@@ -22,8 +22,11 @@
 
 namespace SAM.WinUIApp.Models
 {
-    /// <summary>侧栏类型分类（key: all/normal/demo/mod/junk/other）。</summary>
-    public sealed record GameCategory(string Key, string Label, int Count);
+    /// <summary>游戏类型分类（key: all/normal/demo/mod/junk/other）。</summary>
+    public sealed record GameCategory(string Key, string Label, int Count)
+    {
+        public string DisplayName => $"{this.Label} ({this.Count})";
+    }
 
     /// <summary>所有权筛选（与类型分类、安装状态正交）。</summary>
     public enum OwnershipFilter

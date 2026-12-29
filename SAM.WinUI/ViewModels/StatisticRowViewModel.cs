@@ -47,14 +47,26 @@ namespace SAM.WinUIApp.ViewModels
 
         public bool IsProtected => StatisticsService.IsProtected(this.Data);
 
-        /// <summary>Extra 列（IncrementOnly / Protected / UnknownPermission，与旧版一致）。</summary>
-        public string Extra => StatisticsService.BuildExtra(this.Data.IsIncrementOnly, this.Data.Permission);
+        public string Restrictions
+        {
+            get
+            {
+                var limits = new List<string>();
+                if (this.Data.IsIncrementOnly) limits.Add("只能增加");
+                if (this.IsProtected) limits.Add("受保护");
+                if ((this.Data.Permission & ~2) != 0) limits.Add("未知权限");
+                return limits.Count == 0 ? "—" : string.Join("、", limits);
+            }
+        }
 
         [ObservableProperty]
         public partial string EditValue { get; set; }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasError))]
         public partial string? ErrorText { get; set; }
+
+        public bool HasError => this.ErrorText != null;
 
         /// <summary>是否允许编辑（详情页的"启用统计编辑"开关 && 非受保护）。</summary>
         [ObservableProperty]
@@ -66,15 +78,9 @@ namespace SAM.WinUIApp.ViewModels
 
         private void Validate()
         {
-            if (string.IsNullOrWhiteSpace(this.EditValue) == true)
+            if (this.IsProtected)
             {
-                this.ErrorText = null;
-                return;
-            }
-
-            if (this.IsProtected == true)
-            {
-                this.ErrorText = "受保护的统计，无法修改";
+                // 只读项参与展示，不参与编辑校验和提交。
                 return;
             }
 

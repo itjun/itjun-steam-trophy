@@ -50,16 +50,17 @@ namespace SAM.WinUIApp.ViewModels
 
         private List<AchievementItemViewModel> _AllAchievements = new();
 
-        public GameDetailViewModel(uint appId, string gameName, GameService gameService, MainViewModel main, DialogService dialogs)
+        public GameDetailViewModel(GameItemViewModel game, GameService gameService, MainViewModel main, DialogService dialogs)
         {
-            this._AppId = appId;
+            this._AppId = game.Id;
             this._GameService = gameService;
             this._Main = main;
             this._Dialogs = dialogs;
-            this._Client = new StatsClient(appId);
+            this._Client = new StatsClient(game.Id);
 
-            this.GameName = gameName;
-            this.AppIdText = "App ID " + appId.ToString(CultureInfo.InvariantCulture);
+            this.Game = game;
+            this.Game.BeginLoadIcon();
+            this.AppIdText = "App ID " + game.Id.ToString(CultureInfo.InvariantCulture);
 
             _ = this.LoadAsync();
         }
@@ -70,31 +71,25 @@ namespace SAM.WinUIApp.ViewModels
         [ObservableProperty]
         public partial ObservableCollection<StatisticRowViewModel> Statistics { get; set; } = new();
 
-        [ObservableProperty]
-        public partial string GameName { get; set; } = "";
-
-        [ObservableProperty]
-        public partial string AppIdText { get; set; } = "";
+        public string AppIdText { get; }
 
         [ObservableProperty]
         public partial string? SearchText { get; set; }
 
-        [ObservableProperty]
-        public partial bool FilterAll { get; set; } = true;
+        public GameItemViewModel Game { get; }
 
         [ObservableProperty]
-        public partial bool FilterUnlocked { get; set; }
-
-        [ObservableProperty]
-        public partial bool FilterLocked { get; set; }
+        public partial int FilterIndex { get; set; }
 
         [ObservableProperty]
         public partial bool ShowAchievements { get; set; } = true;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ChangesText))]
         public partial bool ShowStatistics { get; set; }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsAvailable))]
         public partial bool IsBusy { get; set; }
 
         [ObservableProperty]
@@ -107,6 +102,7 @@ namespace SAM.WinUIApp.ViewModels
         public partial int ChangedCount { get; set; }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ChangesText))]
         public partial bool StatsEditingEnabled { get; set; }
 
         [ObservableProperty]
@@ -115,12 +111,25 @@ namespace SAM.WinUIApp.ViewModels
         [ObservableProperty]
         public partial int TotalCount { get; set; }
 
+        public bool IsAvailable => !this.IsBusy;
+
         public string ProgressText => $"已解锁 {this.UnlockedCount} / {this.TotalCount}";
 
-        /// <summary>底部操作栏中间文本（WinUI 无 DataTrigger，用计算属性）。</summary>
-        public string ChangesText => this.HasChanges
-            ? $"有 {this.ChangedCount} 项未保存的修改"
-            : "没有未保存的修改";
+        public string ChangesText
+        {
+            get
+            {
+                if (this.Statistics.Any(row => row.HasError))
+                {
+                    return "请先修正统计中的无效数值";
+                }
+                if (this.HasChanges)
+                {
+                    return $"{this.ChangedCount} 项更改待保存";
+                }
+                return this.ShowStatistics && !this.StatsEditingEnabled ? "统计数据只读" : "没有未保存的修改";
+            }
+        }
 
         partial void OnUnlockedCountChanged(int value) =>
             this.OnPropertyChanged(nameof(this.ProgressText));
@@ -150,7 +159,15 @@ namespace SAM.WinUIApp.ViewModels
         // ---- 加载 ----
 
         [RelayCommand]
-        private async Task RefreshAsync() => await this.LoadAsync();
+        private async Task RefreshAsync()
+        {
+            if (this.HasChanges && !await this._Dialogs.ConfirmAsync(
+                "刷新游戏数据", "刷新会丢弃未保存的修改，确定继续吗？", confirmText: "丢弃并刷新"))
+            {
+                return;
+            }
+            await this.LoadAsync();
+        }
 
         private async Task LoadAsync()
         {
@@ -161,7 +178,7 @@ namespace SAM.WinUIApp.ViewModels
 
             this.IsBusy = true;
             this.ErrorText = null;
-            this._Main.StatusText = $"正在读取「{this.GameName}」的成就与统计...";
+            this._Main.StatusText = $"正在读取「{this.Game.Name}」的成就与统计...";
 
             try
             {
@@ -179,7 +196,7 @@ namespace SAM.WinUIApp.ViewModels
                 }
                 else
                 {
-                    this._Main.StatusText = $"{this.GameName}：成就 {this.UnlockedCount}/{this.TotalCount}，统计 {this.Statistics.Count} 项";
+                    this._Main.StatusText = $"{this.Game.Name}：成就 {this.UnlockedCount}/{this.TotalCount}，统计 {this.Statistics.Count} 项";
                 }
             }
             catch (Exception exception)
@@ -241,7 +258,7 @@ namespace SAM.WinUIApp.ViewModels
         private void RecomputeHasChanges()
         {
             int count = this._AllAchievements.Count(a => a.IsChanged) +
-                this.Statistics.Count(s => s.IsEdited);
+                this.Statistics.Count(s => s.IsEdited || s.HasError);
             this.ChangedCount = count;
             this.HasChanges = count > 0;
             this.OnPropertyChanged(nameof(this.ChangesText));
@@ -250,7 +267,7 @@ namespace SAM.WinUIApp.ViewModels
 
         partial void OnIsBusyChanged(bool value) => this.SaveCommand.NotifyCanExecuteChanged();
 
-        private bool CanSave() => this.HasChanges && this.IsBusy == false;
+        private bool CanSave() => this.HasChanges && !this.IsBusy && !this.Statistics.Any(row => row.HasError);
 
         // ---- 保存（旧版 OnStore 语义）----
 
@@ -294,7 +311,7 @@ namespace SAM.WinUIApp.ViewModels
                     await this._Dialogs.ShowInfoAsync(
                         "Steam 成就管理器",
                         $"已保存 {achievementChanges.Count} 项成就与 {statChanges.Count} 项统计。");
-                    this._Main.StatusText = $"{this.GameName}：已保存修改";
+                    this._Main.StatusText = $"{this.Game.Name}：已保存修改";
                 }
                 else
                 {
@@ -357,7 +374,7 @@ namespace SAM.WinUIApp.ViewModels
                 }
                 else
                 {
-                    this._Main.StatusText = $"{this.GameName}：已重置";
+                    this._Main.StatusText = $"{this.Game.Name}：已重置";
                 }
             }
             catch (Exception exception)
@@ -435,35 +452,7 @@ namespace SAM.WinUIApp.ViewModels
 
         partial void OnSearchTextChanged(string? value) => this.ApplyAchievementFilter();
 
-        partial void OnFilterAllChanged(bool value)
-        {
-            if (value == true)
-            {
-                this.FilterUnlocked = false;
-                this.FilterLocked = false;
-                this.ApplyAchievementFilter();
-            }
-        }
-
-        partial void OnFilterUnlockedChanged(bool value)
-        {
-            if (value == true)
-            {
-                this.FilterAll = false;
-                this.FilterLocked = false;
-                this.ApplyAchievementFilter();
-            }
-        }
-
-        partial void OnFilterLockedChanged(bool value)
-        {
-            if (value == true)
-            {
-                this.FilterAll = false;
-                this.FilterUnlocked = false;
-                this.ApplyAchievementFilter();
-            }
-        }
+        partial void OnFilterIndexChanged(int value) => this.ApplyAchievementFilter();
 
         partial void OnShowAchievementsChanged(bool value)
         {
@@ -493,11 +482,12 @@ namespace SAM.WinUIApp.ViewModels
         {
             var search = string.IsNullOrEmpty(this.SearchText) == true ? null : this.SearchText;
 
-            var filter = this.FilterUnlocked == true
-                ? AchievementFilter.Unlocked
-                : this.FilterLocked == true
-                    ? AchievementFilter.Locked
-                    : AchievementFilter.All;
+            var filter = this.FilterIndex switch
+            {
+                1 => AchievementFilter.Unlocked,
+                2 => AchievementFilter.Locked,
+                _ => AchievementFilter.All,
+            };
 
             this.Achievements = new ObservableCollection<AchievementItemViewModel>(
                 this._AllAchievements.Where(

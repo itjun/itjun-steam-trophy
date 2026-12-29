@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    IsEnabled="{Binding IsAvailable}"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -12,242 +13,186 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Converters/Converters.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="TableRow" TargetType="ListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- Fluent 2 详情页：页头（返回 + 标题 + CommandBar）、分段切换 成就/统计、
-         成就卡片列表 / 统计 NumberBox 行、底部操作栏（重置/未保存计数/保存）。
-         数据经 SAM.Worker 统计子进程读写。 -->
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Narrow">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="AchievementTools.Width" Value="Auto" />
+                        <Setter Target="AchievementTools.HorizontalAlignment" Value="Stretch" />
+                        <Setter Target="AchievementTools.(Grid.Row)" Value="1" />
+                        <Setter Target="AchievementTools.(Grid.Column)" Value="0" />
+                        <Setter Target="AchievementTools.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="ProgressInfo.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="Cover.Visibility" Value="Collapsed" />
+                        <Setter Target="ParentLabel.Visibility" Value="Collapsed" />
+                        <Setter Target="ParentArrow.Visibility" Value="Collapsed" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="780" MinWindowHeight="600" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-        <!-- 页头：返回 + 标题 + App ID；右侧刷新与批量操作（CommandBar） -->
-        <Grid Grid.Row="0" Margin="36,20,36,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid Margin="28,16,28,0" RowDefinitions="Auto,Auto" RowSpacing="16">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
+                <Button Command="{Binding GoBackCommand}" Style="{StaticResource SubtleButtonStyle}"
+                        AutomationProperties.Name="返回游戏库" ToolTipService.ToolTip="返回游戏库">
+                    <FontIcon Glyph="&#xE72B;" FontSize="18" />
+                </Button>
+                <Button x:Name="ParentLabel" Grid.Column="1" Command="{Binding GoBackCommand}"
+                        Style="{StaticResource SubtleButtonStyle}" Padding="0">
+                    <TextBlock Text="游戏库" Style="{StaticResource TitleTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Button>
+                <FontIcon x:Name="ParentArrow" Grid.Column="2" Glyph="&#xE76C;" FontSize="16" />
+                <TextBlock Grid.Column="3" Text="{Binding Game.Name}" Style="{StaticResource TitleTextBlockStyle}"
+                           TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Game.Name}" VerticalAlignment="Center" />
+            </Grid>
 
-            <Button Grid.Column="0" Command="{Binding GoBackCommand}"
-                    AutomationProperties.Name="返回游戏库"
-                    ToolTipService.ToolTip="返回游戏库" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE76B;" />
-            </Button>
-
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{Binding GameName}" Style="{StaticResource TitleTextBlockStyle}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="560" />
-                <TextBlock Text="{Binding AppIdText}" Style="{StaticResource CaptionTextBlockStyle}"
-                           Margin="12,8,0,0" VerticalAlignment="Center"
-                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-            </StackPanel>
-
-            <!-- 批量操作（仅成就模式可见；靠悬停提示表意，等价旧版图标钮） -->
-            <CommandBar Grid.Column="2" Background="Transparent" VerticalAlignment="Center" IsOpen="False"
-                        Visibility="{Binding ShowAchievements, Converter={StaticResource BoolToVisibilityConverter}}">
-                <AppBarButton Command="{Binding UnlockAllCommand}" Label="全部解锁"
-                              ToolTipService.ToolTip="解锁当前列表中全部成就">
-                    <AppBarButton.Icon>
-                        <FontIcon Glyph="&#xE73E;" />
-                    </AppBarButton.Icon>
-                </AppBarButton>
-                <AppBarButton Command="{Binding LockAllCommand}" Label="全部锁定"
-                              ToolTipService.ToolTip="锁定当前列表中全部成就">
-                    <AppBarButton.Icon>
-                        <FontIcon Glyph="&#xE711;" />
-                    </AppBarButton.Icon>
-                </AppBarButton>
-                <AppBarButton Command="{Binding InvertAllCommand}" Label="反转"
-                              ToolTipService.ToolTip="反转当前列表成就状态">
-                    <AppBarButton.Icon>
-                        <FontIcon Glyph="&#xE8E5;" />
-                    </AppBarButton.Icon>
-                </AppBarButton>
-                <AppBarSeparator />
-                <AppBarButton Command="{Binding RefreshCommand}" Label="刷新"
-                              ToolTipService.ToolTip="重新读取">
-                    <AppBarButton.Icon>
-                        <FontIcon Glyph="&#xE72C;" />
-                    </AppBarButton.Icon>
-                </AppBarButton>
-            </CommandBar>
-
-            <!-- 统计模式：编辑开关 + 刷新 -->
-            <CommandBar Grid.Column="2" Background="Transparent" VerticalAlignment="Center" IsOpen="False"
-                        Visibility="{Binding ShowStatistics, Converter={StaticResource BoolToVisibilityConverter}}">
-                <AppBarToggleButton Label="启用统计编辑" IsChecked="{Binding StatsEditingEnabled, Mode=TwoWay}"
-                                    ToolTipService.ToolTip="谨慎操作：开启后可直接修改统计数值">
-                    <AppBarToggleButton.Icon>
-                        <FontIcon Glyph="&#xE70F;" />
-                    </AppBarToggleButton.Icon>
-                </AppBarToggleButton>
-                <AppBarSeparator />
-                <AppBarButton Command="{Binding RefreshCommand}" Label="刷新" Icon="Refresh"
-                              ToolTipService.ToolTip="重新读取" />
-            </CommandBar>
-        </Grid>
-
-        <!-- 工具行：分段切换 成就/统计 +（成就模式）筛选/搜索/进度 -->
-        <Grid Grid.Row="1" Margin="36,16,36,12" ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="成就" GroupName="DetailSection"
-                                 IsChecked="{Binding ShowAchievements, Mode=TwoWay}" MinWidth="76" />
-                    <RadioButton Style="{StaticResource SegmentedItem}" Content="统计" GroupName="DetailSection"
-                                 IsChecked="{Binding ShowStatistics, Mode=TwoWay}" MinWidth="76" />
-                </StackPanel>
-            </Border>
-
-            <!-- 成就筛选 + 搜索 -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Spacing="12"
-                        Visibility="{Binding ShowAchievements, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Border Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Style="{StaticResource SegmentedItem}" Content="全部" GroupName="AchievementFilter"
-                                     IsChecked="{Binding FilterAll, Mode=TwoWay}" />
-                        <RadioButton Style="{StaticResource SegmentedItem}" Content="已解锁" GroupName="AchievementFilter"
-                                     IsChecked="{Binding FilterUnlocked, Mode=TwoWay}" />
-                        <RadioButton Style="{StaticResource SegmentedItem}" Content="未解锁" GroupName="AchievementFilter"
-                                     IsChecked="{Binding FilterLocked, Mode=TwoWay}" />
-                    </StackPanel>
+            <Grid Grid.Row="1" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" MaxWidth="360" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="Cover" Width="236" Height="104" CornerRadius="5"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                    <Grid>
+                        <FontIcon Glyph="&#xE8F1;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <Border>
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Game.Icon}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
                 </Border>
-
-                <AutoSuggestBox PlaceholderText="搜索成就..." QueryIcon="Find" Width="220"
-                                Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            </StackPanel>
-
-            <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                       Text="{Binding ProgressText}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Visibility="{Binding ShowAchievements, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <StackPanel x:Name="ProgressInfo" Grid.Column="1" VerticalAlignment="Center" Spacing="9" MaxWidth="360"
+                            HorizontalAlignment="Stretch" MinWidth="140">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE734;" FontSize="18" />
+                        <TextBlock Text="{Binding ProgressText}" FontSize="18" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <ProgressBar Minimum="0" Maximum="{Binding TotalCount}" Value="{Binding UnlockedCount}"
+                                 AutomationProperties.Name="已解锁成就" />
+                    <TextBlock Text="{Binding AppIdText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                    <Button AutomationProperties.Name="刷新" Command="{Binding RefreshCommand}" Style="{StaticResource SubtleButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE72C;" FontSize="16" />
+                            <TextBlock Text="刷新" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="更多操作"
+                            ToolTipService.ToolTip="更多操作">
+                        <FontIcon Glyph="&#xE712;" />
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="重置统计…" Command="{Binding ResetAllCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Grid>
 
-        <!-- 内容区 -->
-        <Grid Grid.Row="2" Margin="36,0,36,12">
-            <!-- 成就列表 -->
+        <Grid Grid.Row="1" Margin="28,12,28,8" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
+              ColumnSpacing="12" RowSpacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="24">
+                <RadioButton Content="成就" GroupName="DetailSection" Style="{StaticResource DetailTab}"
+                             IsChecked="{Binding ShowAchievements, Mode=TwoWay}" />
+                <RadioButton Content="统计" GroupName="DetailSection" Style="{StaticResource DetailTab}"
+                             IsChecked="{Binding ShowStatistics, Mode=TwoWay}" />
+            </StackPanel>
+            <Grid x:Name="AchievementTools" Grid.Column="1" HorizontalAlignment="Right"
+                  ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Width="480"
+                  Visibility="{Binding ShowAchievements, Converter={StaticResource BoolToVisibilityConverter}}">
+                <AutoSuggestBox MinWidth="130" AutomationProperties.Name="搜索成就" PlaceholderText="搜索成就" QueryIcon="Find"
+                                Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox Grid.Column="1" AutomationProperties.Name="成就状态" Width="122"
+                          SelectedIndex="{Binding FilterIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="全部状态" />
+                    <ComboBoxItem Content="已解锁" />
+                    <ComboBoxItem Content="未解锁" />
+                </ComboBox>
+                <DropDownButton Grid.Column="2" Content="批量操作" ToolTipService.ToolTip="只修改当前列表中的成就">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem Text="全部解锁" Command="{Binding UnlockAllCommand}" />
+                            <MenuFlyoutItem Text="全部锁定" Command="{Binding LockAllCommand}" />
+                            <MenuFlyoutItem Text="反转" Command="{Binding InvertAllCommand}" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </Grid>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="14"
+                        Visibility="{Binding ShowStatistics, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="启用统计编辑" VerticalAlignment="Center" />
+                <ToggleSwitch AutomationProperties.Name="启用统计编辑" IsOn="{Binding StatsEditingEnabled, Mode=TwoWay}"
+                              OnContent="" OffContent="" MinWidth="0" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="28,0,28,16">
             <Border Style="{StaticResource SurfaceCard}"
                     Visibility="{Binding ShowAchievements, Converter={StaticResource BoolToVisibilityConverter}}">
-                <ListView x:Name="AchievementList"
-                          ItemsSource="{Binding Achievements}"
-                          SelectionMode="None"
-                          Background="Transparent" BorderThickness="0" Padding="4"
-                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                          ScrollViewer.HorizontalScrollMode="Disabled">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Grid MinHeight="76" Margin="8,4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <Border Width="56" Height="56"
-                                        HorizontalAlignment="Left" VerticalAlignment="Center"
-                                        CornerRadius="4"
-                                        Background="{ThemeResource SubtleFillColorTertiaryBrush}">
-                                    <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2" />
-                                </Border>
-
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,16,0">
-                                    <TextBlock Text="{Binding DisplayName}" Style="{StaticResource BodyStrongTextBlockStyle}"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding DisplayDescription}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <TextBlock Text="{Binding UnlockText}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               Margin="0,3,0,0"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
-                                    <TextBlock Text="{Binding StateText}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               VerticalAlignment="Center"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <CheckBox IsChecked="{Binding PendingAchieved, Mode=TwoWay}"
-                                              IsEnabled="{Binding CanToggle}"
-                                              ToolTipService.ToolTip="{Binding StateText}" />
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </Border>
-
-            <!-- 统计列表 -->
-            <Border Style="{StaticResource SurfaceCard}"
-                    Visibility="{Binding ShowStatistics, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <!-- 列头 -->
-                    <Grid Margin="24,14,24,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="300" />
-                            <ColumnDefinition Width="240" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="名称" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="值" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Grid.Column="2" Text="附加" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Margin="16,9" ColumnDefinitions="4*,5*,112,56" ColumnSpacing="10">
+                        <TextBlock Text="成就" />
+                        <TextBlock Grid.Column="1" Text="解锁条件" />
+                        <TextBlock Grid.Column="2" Text="当前状态" />
+                        <TextBlock Grid.Column="3" Text="解锁" HorizontalAlignment="Center" />
                     </Grid>
-
-                    <ListView Grid.Row="1" ItemsSource="{Binding Statistics}"
-                              SelectionMode="None"
-                              Background="Transparent" BorderThickness="0" Padding="4,0,4,4"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              ScrollViewer.HorizontalScrollMode="Disabled">
+                    <ListView Grid.Row="1" x:Name="AchievementList" ItemsSource="{Binding Achievements}"
+                              SelectionMode="None" ItemContainerStyle="{StaticResource TableRow}">
                         <ListView.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="20,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="300" />
-                                        <ColumnDefinition Width="240" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"
-                                               ToolTipService.ToolTip="{Binding Id}" />
-
-                                    <NumberBox Grid.Column="1" Width="220" HorizontalAlignment="Left"
-                                               Text="{Binding EditValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                               IsEnabled="{Binding IsEditable}"
-                                               SpinButtonPlacementMode="Compact"
-                                               AcceptsExpression="False" />
-
-                                    <TextBlock Grid.Column="2" Text="{Binding Extra}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               VerticalAlignment="Center"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               TextTrimming="CharacterEllipsis" />
-
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ErrorText}"
-                                               Style="{StaticResource CaptionTextBlockStyle}"
-                                               Margin="2,2,8,0"
-                                               Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                <Grid MinHeight="54" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                                    <Border Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.13"
+                                            Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <Grid Margin="16,6" ColumnDefinitions="4*,5*,112,56" ColumnSpacing="10">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <Border Width="40" Height="40" CornerRadius="4" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                                <Grid>
+                                                    <FontIcon Glyph="&#xE734;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                    <Image Source="{Binding Icon}" Stretch="Uniform" />
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" VerticalAlignment="Center"
+                                                       Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"
+                                                       ToolTipService.ToolTip="{Binding Id}" />
+                                        </Grid>
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayDescription}" VerticalAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                                                    ToolTipService.ToolTip="{Binding UnlockText}">
+                                            <FontIcon Glyph="{Binding StateGlyph}" FontSize="16" />
+                                            <TextBlock Text="{Binding StateText}"
+                                                       Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}" />
+                                            <TextBlock Text="{Binding StateText}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                       Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="3" MinWidth="0" Width="24" HorizontalAlignment="Center"
+                                                  AutomationProperties.Name="{Binding DisplayName}"
+                                                  IsChecked="{Binding PendingAchieved, Mode=TwoWay}" IsEnabled="{Binding CanToggle}"
+                                                  ToolTipService.ToolTip="{Binding StateText}" />
+                                    </Grid>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -255,46 +200,52 @@
                 </Grid>
             </Border>
 
-            <!-- 加载中 -->
-            <ProgressRing IsIndeterminate="True" Width="36" Height="36"
-                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+            <Border Style="{StaticResource SurfaceCard}"
+                    Visibility="{Binding ShowStatistics, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Margin="16,9" ColumnDefinitions="5*,3*,3*" ColumnSpacing="12">
+                        <TextBlock Text="名称" />
+                        <TextBlock Grid.Column="1" Text="值" />
+                        <TextBlock Grid.Column="2" Text="限制" />
+                    </Grid>
+                    <ListView Grid.Row="1" ItemsSource="{Binding Statistics}" SelectionMode="None"
+                              ItemContainerStyle="{StaticResource TableRow}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid MinHeight="44" Padding="16,6" ColumnDefinitions="5*,3*,3*" ColumnSpacing="12"
+                                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                                    <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               ToolTipService.ToolTip="{Binding Id}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding EditValue}" TextWrapping="Wrap"
+                                                   Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}" />
+                                        <NumberBox Text="{Binding EditValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                   AutomationProperties.Name="{Binding DisplayName}"
+                                                   IsEnabled="{Binding IsEditable}" SpinButtonPlacementMode="Compact"
+                                                   Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <TextBlock Text="{Binding ErrorText}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                                    </StackPanel>
+                                    <Grid Grid.Column="2" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                        <FontIcon Glyph="&#xE72E;" FontSize="16" Margin="0,0,8,0"
+                                                  Visibility="{Binding IsProtected, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Restrictions}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+            <ProgressRing Width="36" Height="36" IsActive="{Binding IsBusy}" />
         </Grid>
 
-        <!-- 底部 Action Bar：层填充 + 发丝线分层 -->
-        <Border Grid.Row="3" Height="60"
-                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid Margin="36,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <Button Grid.Column="0" Command="{Binding ResetAllCommand}"
-                        VerticalAlignment="Center"
-                        ToolTipService.ToolTip="重置该游戏的统计（可选连同成就）">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE81C;" />
-                        <TextBlock Text="重置" />
-                    </StackPanel>
-                </Button>
-
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center"
-                           Style="{StaticResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           Text="{Binding ChangesText}" />
-
-                <Button Grid.Column="2" Command="{Binding SaveCommand}"
-                        Style="{StaticResource AccentButtonStyle}"
-                        MinWidth="120" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE74E;" />
-                        <TextBlock Text="保存更改" />
-                    </StackPanel>
-                </Button>
+        <Border Grid.Row="3" Padding="28,14" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock VerticalAlignment="Center" Text="{Binding ChangesText}" TextWrapping="Wrap" />
+                <Button Grid.Column="1" Command="{Binding SaveCommand}" Style="{StaticResource AccentButtonStyle}"
+                        Content="保存更改" MinWidth="112" />
             </Grid>
         </Border>
     </Grid>

@@ -108,9 +108,7 @@ namespace SAM.WinUIApp.ViewModels
             _ => "其他",
         };
 
-        /// <summary>技术性元数据（三级信息）；类型语义由 TypeLabel 徽标单独承载。</summary>
-        public string Subtitle =>
-            $"App ID {this.Id.ToString(CultureInfo.InvariantCulture)}";
+        public string Details => $"{this.OriginalName}\n{this.TypeLabel}   App ID {this.Id.ToString(CultureInfo.InvariantCulture)}";
 
         /// <summary>卡片图标异步加载入口（视图容器实现时调用；等价旧版按可见性下载）。</summary>
         public void BeginLoadIcon()
@@ -166,6 +164,7 @@ namespace SAM.WinUIApp.ViewModels
         {
             this.Game.SetName(this._GameService.GetAppName(this.Id));
             this.Name = this.Game.DisplayName;
+            this.OnPropertyChanged(nameof(this.Details));
 
             this.Icon = null;
             this._IconRequested = false;

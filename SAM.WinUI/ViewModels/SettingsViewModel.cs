@@ -58,16 +58,20 @@ namespace SAM.WinUIApp.ViewModels
         [ObservableProperty]
         public partial ThemeOption? SelectedThemeOption { get; set; }
 
+        public string CheckDescription => string.IsNullOrEmpty(this.UpdateStatusText) ? this.LastCheckText : this.UpdateStatusText;
+
         public string VersionLine =>
-            $"版本 {UpdateService.CurrentVersion} · 基于 .NET 8 + WinUI 3 / Windows App SDK（Fluent 2）";
+            $"版本 {UpdateService.CurrentVersion}";
 
         [ObservableProperty]
         public partial bool IsCheckingUpdate { get; set; }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CheckDescription))]
         public partial string UpdateStatusText { get; set; } = "";
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CheckDescription))]
         public partial string LastCheckText { get; set; } = "";
 
         [ObservableProperty]
@@ -135,35 +139,12 @@ namespace SAM.WinUIApp.ViewModels
             ? "尚未检查过更新"
             : $"上次检查：{utc.Value.ToLocalTime():yyyy-MM-dd HH:mm}";
 
-        /// <summary>设置页分段控件绑定：选中段返回 true；置 true 切换主题（互斥由 RadioButton 分组保证）。</summary>
-        public bool IsSystemTheme
-        {
-            get => this.SelectedThemeOption?.Mode == ThemeMode.System;
-            set { if (value == true) { this.SelectedThemeOption = this.ThemeOptions[0]; } }
-        }
-
-        public bool IsLightTheme
-        {
-            get => this.SelectedThemeOption?.Mode == ThemeMode.Light;
-            set { if (value == true) { this.SelectedThemeOption = this.ThemeOptions[1]; } }
-        }
-
-        public bool IsDarkTheme
-        {
-            get => this.SelectedThemeOption?.Mode == ThemeMode.Dark;
-            set { if (value == true) { this.SelectedThemeOption = this.ThemeOptions[2]; } }
-        }
-
-        partial void OnSelectedThemeOptionChanged(ThemeOption value)
+        partial void OnSelectedThemeOptionChanged(ThemeOption? value)
         {
             if (value == null)
             {
                 return;
             }
-
-            this.OnPropertyChanged(nameof(this.IsSystemTheme));
-            this.OnPropertyChanged(nameof(this.IsLightTheme));
-            this.OnPropertyChanged(nameof(this.IsDarkTheme));
 
             this._ThemeService.Apply(value.Mode, App.MainHost);
             this._SettingsService.Settings.Theme = value.Mode;

@@ -41,6 +41,7 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Assets\SteamUnavailable.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\SAM.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

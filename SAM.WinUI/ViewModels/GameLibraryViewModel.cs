@@ -31,15 +31,11 @@ using SAM.WinUIApp.Services;
 namespace SAM.WinUIApp.ViewModels
 {
     /// <summary>
-    /// 游戏库 ViewModel（迁移自 WPF 版，行为保真）：
-    /// 搜索/类型过滤、刷新、手动添加、AppDataChanged 名称更新；
-    /// 类型过滤 = 侧栏分类单选（Categories/SelectedCategory，MainWindow 据此重建侧栏）。
-    /// WinUI 适配：DispatcherQueue 替代 App.Current.Dispatcher；MessageBox → IDialogService；
-    /// 分段筛选绑定用布尔包装属性（WinUI 无 Binding.DoNothing 语义的枚举转换器方案）。
+    /// 游戏库的搜索、类型、所有权和安装状态筛选，以及游戏信息加载。
     /// </summary>
     public partial class GameLibraryViewModel : ViewModelBase
     {
-        /// <summary>games.xml 的已知类型（顺序即侧栏显示顺序）。</summary>
+        /// <summary>games.xml 的已知类型（按筛选顺序排列）。</summary>
         private static readonly (string Key, string Label)[] KnownTypes =
         {
             ("normal", "游戏"),
@@ -88,6 +84,8 @@ namespace SAM.WinUIApp.ViewModels
             // 回调泵在 UI 线程触发 RunCallbacks → 事件在 UI 线程，可直接操作集合。
             this._SteamService.AppDataChanged += this.OnAppDataChanged;
 
+            this.Ownership = this.OwnershipOptions[0];
+            this.Install = this.InstallOptions[0];
             _ = this.LoadAsync();
         }
 
@@ -97,13 +95,13 @@ namespace SAM.WinUIApp.ViewModels
         [ObservableProperty]
         public partial string? SearchText { get; set; }
 
-        /// <summary>所有权筛选（自购/家庭共享），与侧栏类型分类正交。</summary>
+        /// <summary>所有权筛选（自购/家庭共享），与类型分类正交。</summary>
         [ObservableProperty]
-        public partial OwnershipFilter Ownership { get; set; }
+        public partial OwnershipChoice? Ownership { get; set; }
 
         /// <summary>安装状态筛选（已下载/未下载），与所有权/类型筛选正交。</summary>
         [ObservableProperty]
-        public partial InstallFilter Install { get; set; }
+        public partial InstallChoice? Install { get; set; }
 
         [ObservableProperty]
         public partial GameCategory? SelectedCategory { get; set; }
@@ -121,49 +119,30 @@ namespace SAM.WinUIApp.ViewModels
         [ObservableProperty]
         public partial bool ShowEmpty { get; set; }
 
-        /// <summary>侧栏分类列表（"全部" 恒有；四个固定类型恒显示，"其他"仅有数据时出现）。</summary>
+        /// <summary>分类列表（"全部" 恒有；四个固定类型恒显示，"其他"仅有数据时出现）。</summary>
         public IReadOnlyList<GameCategory> Categories { get; private set; } = Array.Empty<GameCategory>();
 
-        /// <summary>加载/刷新/手动添加后触发，MainWindow 据此重建侧栏菜单。</summary>
-        public event EventHandler? CategoriesChanged;
+        public MainViewModel Main => this._Main;
 
-        // ===== 分段筛选的布尔包装（WinUI 无枚举双向转换器等价物；置 true 即选中该段） =====
+        [ObservableProperty]
+        public partial bool ShowSharingResult { get; set; }
 
-        public bool OwnershipIsAll
+        [ObservableProperty]
+        public partial string SharingResult { get; set; } = "";
+
+        public IReadOnlyList<OwnershipChoice> OwnershipOptions { get; } = new OwnershipChoice[]
         {
-            get => this.Ownership == OwnershipFilter.All;
-            set { if (value == true) { this.Ownership = OwnershipFilter.All; } }
-        }
+            new("全部来源", OwnershipFilter.All),
+            new("自购", OwnershipFilter.Owned),
+            new("共享", OwnershipFilter.FamilyShared),
+        };
 
-        public bool OwnershipIsOwned
+        public IReadOnlyList<InstallChoice> InstallOptions { get; } = new InstallChoice[]
         {
-            get => this.Ownership == OwnershipFilter.Owned;
-            set { if (value == true) { this.Ownership = OwnershipFilter.Owned; } }
-        }
-
-        public bool OwnershipIsShared
-        {
-            get => this.Ownership == OwnershipFilter.FamilyShared;
-            set { if (value == true) { this.Ownership = OwnershipFilter.FamilyShared; } }
-        }
-
-        public bool InstallIsAll
-        {
-            get => this.Install == InstallFilter.All;
-            set { if (value == true) { this.Install = InstallFilter.All; } }
-        }
-
-        public bool InstallIsInstalled
-        {
-            get => this.Install == InstallFilter.Installed;
-            set { if (value == true) { this.Install = InstallFilter.Installed; } }
-        }
-
-        public bool InstallIsNotInstalled
-        {
-            get => this.Install == InstallFilter.NotInstalled;
-            set { if (value == true) { this.Install = InstallFilter.NotInstalled; } }
-        }
+            new("全部下载状态", InstallFilter.All),
+            new("已下载", InstallFilter.Installed),
+            new("未下载", InstallFilter.NotInstalled),
+        };
 
         private void OnAppDataChanged(uint appId)
         {
@@ -184,6 +163,7 @@ namespace SAM.WinUIApp.ViewModels
                 return;
             }
 
+            this.ShowSharingResult = false;
             this.IsLoading = true;
             this.ShowEmpty = false;
             this._Main.StatusText = "正在刷新游戏库...";
@@ -201,10 +181,10 @@ namespace SAM.WinUIApp.ViewModels
                 // ApplyFilter 在加载中会直接返回（防搜索抖动）；必须先退出加载态
                 // 再套用筛选，否则首次加载完成后列表保持为空，直到用户手动搜索。
                 this.IsLoading = false;
-                this.RebuildCategories();
-                this.ApplyFilter();
                 this.ApplyFamilySharingFromCache();
                 this.ApplyInstalledFromScan();
+                this.RebuildCategories();
+                this.ApplyFilter();
 
                 var sharedCount = this._AllGames.Count(game => game.IsFamilyShared);
                 this._Main.StatusText = result.UsedFallback == true
@@ -236,34 +216,10 @@ namespace SAM.WinUIApp.ViewModels
 
         partial void OnSelectedCategoryChanged(GameCategory? value) => this.ApplyFilter();
 
-        partial void OnOwnershipChanged(OwnershipFilter value)
-        {
-            this.NotifyFilterWrappers();
-            this.ApplyFilter();
-        }
+        partial void OnOwnershipChanged(OwnershipChoice? value) => this.ApplyFilter();
 
-        partial void OnInstallChanged(InstallFilter value)
-        {
-            this.NotifyFilterWrappers();
-            this.ApplyFilter();
-        }
+        partial void OnInstallChanged(InstallChoice? value) => this.ApplyFilter();
 
-        private void NotifyFilterWrappers()
-        {
-            this.OnPropertyChanged(nameof(this.OwnershipIsAll));
-            this.OnPropertyChanged(nameof(this.OwnershipIsOwned));
-            this.OnPropertyChanged(nameof(this.OwnershipIsShared));
-            this.OnPropertyChanged(nameof(this.InstallIsAll));
-            this.OnPropertyChanged(nameof(this.InstallIsInstalled));
-            this.OnPropertyChanged(nameof(this.InstallIsNotInstalled));
-        }
-
-        /// <summary>
-        /// 按当前库重算分类（含数量），并重置选中为“全部”：数据集变了从全集看起，
-        /// 也与 MainWindow 重建菜单后选中首项（全部）的高亮一致。
-        /// 四个固定类型无论数量多少恒显示（防侧栏项随刷新忽隐忽现）；
-        /// "其他"归拢未知类型，仅有数据时出现。
-        /// </summary>
         private void RebuildCategories()
         {
             var counts = this._AllGames
@@ -272,7 +228,7 @@ namespace SAM.WinUIApp.ViewModels
 
             var categories = new List<GameCategory>()
             {
-                new("all", "全部", this._AllGames.Count),
+                new("all", "全部类型", this._AllGames.Count),
             };
 
             foreach (var (key, label) in KnownTypes)
@@ -290,9 +246,8 @@ namespace SAM.WinUIApp.ViewModels
             }
 
             this.Categories = categories;
+            this.OnPropertyChanged(nameof(this.Categories));
             this.SelectedCategory = categories[0];
-
-            this.CategoriesChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void ApplyFilter()
@@ -307,13 +262,13 @@ namespace SAM.WinUIApp.ViewModels
 
             var filtered = this._AllGames
                 .Where(game => GameService.MatchesFilter(game.Game, search, categoryKey))
-                .Where(game => this.Ownership switch
+                .Where(game => this.Ownership?.Value switch
                 {
                     OwnershipFilter.Owned => game.IsFamilyShared == false,
                     OwnershipFilter.FamilyShared => game.IsFamilyShared,
                     _ => true,
                 })
-                .Where(game => this.Install switch
+                .Where(game => this.Install?.Value switch
                 {
                     InstallFilter.Installed => game.IsInstalled,
                     InstallFilter.NotInstalled => game.IsInstalled == false,
@@ -338,12 +293,12 @@ namespace SAM.WinUIApp.ViewModels
                 return $"没有匹配“{search}”的游戏";
             }
 
-            if (this.Ownership == OwnershipFilter.FamilyShared)
+            if (this.Ownership?.Value == OwnershipFilter.FamilyShared)
             {
                 return "库中没有家庭共享的游戏";
             }
 
-            if (this.Install == InstallFilter.Installed)
+            if (this.Install?.Value == InstallFilter.Installed)
             {
                 return "没有已下载到本机的游戏";
             }
@@ -360,6 +315,7 @@ namespace SAM.WinUIApp.ViewModels
         [RelayCommand]
         private async Task DetectFamilySharingAsync()
         {
+            this.ShowSharingResult = false;
             this._ProbeCancellation?.Cancel();
             this._ProbeCancellation?.Dispose();
             this._ProbeCancellation = new CancellationTokenSource();
@@ -422,11 +378,13 @@ namespace SAM.WinUIApp.ViewModels
             {
                 this.ApplyFilter();
                 var sharedCount = this._AllGames.Count(game => game.IsFamilyShared);
-                this._Main.StatusText = failures > 0
-                    ? $"共 {this._AllGames.Count} 个游戏（家庭共享检测完成，{failures} 个失败）"
-                    : sharedCount > 0
-                        ? $"共 {this._AllGames.Count} 个游戏，其中 {sharedCount} 个家庭共享"
-                        : $"共 {this._AllGames.Count} 个游戏";
+                this.SharingResult = $"共 {pending.Count} 款游戏，其中 {sharedCount} 款来自家庭共享。";
+                if (failures > 0)
+                {
+                    this.SharingResult += $"有 {failures} 款检测失败。";
+                }
+                this.ShowSharingResult = true;
+                this._Main.StatusText = this.SharingResult;
             });
         }
 
@@ -553,7 +511,7 @@ namespace SAM.WinUIApp.ViewModels
                 existing.Dispose();
             }
 
-            this._Main.CurrentView = new GameDetailViewModel(item.Id, item.Name, this._GameService, this._Main, this._Dialogs);
+            this._Main.CurrentView = new GameDetailViewModel(item, this._GameService, this._Main, this._Dialogs);
             this._Main.StatusText = $"已打开 {item.Name}（App ID {item.Id}）";
         }
 
@@ -579,7 +537,8 @@ namespace SAM.WinUIApp.ViewModels
                 new(info, this._GameService),
             };
             this.SearchText = null;
-            this.Ownership = OwnershipFilter.All;
+            this.Ownership = this.OwnershipOptions[0];
+            this.Install = this.InstallOptions[0];
             this.UsedFallback = false;
             // 重建分类会重置为“全部”，单游戏在其下必然可见（原版等价行为：
             // 强制勾选“游戏”复选框）。

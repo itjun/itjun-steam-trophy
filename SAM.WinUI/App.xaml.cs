@@ -22,6 +22,7 @@
 
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using SAM.Core.Models;
 using SAM.Core.Services;
 using SAM.WinUIApp.Models;
 using SAM.WinUIApp.Services;
@@ -145,7 +146,6 @@ namespace SAM.WinUIApp
                 this._DialogService);
             this._MainViewModel.Library = library;
             this._MainViewModel.CurrentView = library;
-            mainWindow.AttachLibrary(library);
 
             // --open-game=<appId>：启动后直接进入该游戏的详情页（命令行直达，也便于自动化验证）。
             foreach (var arg in Environment.GetCommandLineArgs())
@@ -154,10 +154,10 @@ namespace SAM.WinUIApp
                     uint.TryParse(arg.Substring(12), System.Globalization.NumberStyles.Integer,
                         System.Globalization.CultureInfo.InvariantCulture, out var openAppId) == true)
                 {
-                    var gameName = this._SteamService.GetAppData(openAppId, "name");
-                    this._MainViewModel.CurrentView = new ViewModels.GameDetailViewModel(
-                        openAppId,
-                        gameName ?? "App " + openAppId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    var game = new GameInfo(openAppId, "normal");
+                    game.SetName(this._SteamService.GetAppData(openAppId, "name"));
+                    this._MainViewModel.CurrentView = new GameDetailViewModel(
+                        new GameItemViewModel(game, this._GameService),
                         this._GameService,
                         this._MainViewModel,
                         this._DialogService);
@@ -246,7 +246,7 @@ namespace SAM.WinUIApp
             SteamInitFailure.RunningFromSteamDirectory =>
                 ("不能从 Steam 目录内运行", "本程序位于 Steam 安装目录内，请移动到其他位置后重试。"),
             SteamInitFailure.GetInstallPath =>
-                ("未检测到 Steam", "本机尚未安装 Steam（找不到 Steam 安装信息）。\n请安装 Steam 并登录账号后，点击“重试”。"),
+                ("未检测到 Steam", "请先安装 Steam 并登录，然后重试。"),
             SteamInitFailure.Load or SteamInitFailure.DllNotFound =>
                 ("未检测到 Steam", "Steam 安装不完整，无法加载 steamclient64.dll。\n请重新安装 Steam 后，点击“重试”。"),
             SteamInitFailure.CreateSteamClient =>
