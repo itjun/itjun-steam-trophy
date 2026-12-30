@@ -21,6 +21,7 @@
  */
 
 using System.Globalization;
+using SAM.Core;
 using SAM.Core.GameStats;
 using SAM.Core.Services;
 
@@ -36,6 +37,12 @@ namespace SAM.Worker
     {
         internal static int Main(string[] args)
         {
+            if (!WindowsSupport.IsSupported())
+            {
+                Console.Error.WriteLine(WindowsSupport.Requirement);
+                return 1;
+            }
+
             foreach (var arg in args)
             {
                 // 统计 worker：Steam 的 ISteamUserStats 绑定进程 SteamAppId 上下文，

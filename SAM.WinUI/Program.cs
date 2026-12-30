@@ -20,9 +20,10 @@
  *    distribution.
  */
 
+using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
-using Microsoft.Windows.AppLifecycle;
+using SAM.Core;
 using Velopack;
 using WinRT;
 
@@ -35,10 +36,19 @@ namespace SAM.WinUIApp
     /// </summary>
     public static class Program
     {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int MessageBoxW(IntPtr window, string text, string caption, uint type);
+
         [STAThread]
-        static void Main()
+        static int Main()
         {
             VelopackApp.Build().Run();
+
+            if (!WindowsSupport.IsSupported())
+            {
+                Program.MessageBoxW(IntPtr.Zero, WindowsSupport.Requirement, "Steam 成就管理器", 0x10);
+                return 1;
+            }
 
             ComWrappersSupport.InitializeComWrappers();
             Application.Start(p =>
@@ -48,6 +58,7 @@ namespace SAM.WinUIApp
                 SynchronizationContext.SetSynchronizationContext(context);
                 _ = new App();
             });
+            return 0;
         }
     }
 }

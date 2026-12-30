@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SAM.Core", "SAM.Core\SAM.Co
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SAM.WinUI", "SAM.WinUI\SAM.WinUI.csproj", "{5D8E2A47-9C61-4B3F-8E0D-71A4C9B8F266}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SAM.Worker", "SAM.Worker\SAM.Worker.csproj", "{9C3A5D81-4B2E-4F7A-8C10-52D6E9B3A1F4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64

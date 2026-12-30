@@ -19,17 +19,10 @@
   </PropertyGroup>
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
-    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <!-- 程序集名 SAM.WinUI；根命名空间避开 SAM.WinUI（防命名空间遮蔽，同 WPF 教训）。 -->
     <RootNamespace>SAM.WinUIApp</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- C# 13：[ObservableProperty] 分部属性所需（WinUI 3 的 WinRT/AOT 安全写法）。 -->
-    <LangVersion>preview</LangVersion>
-    <!-- x64：与全解决方案一致（steamclient64.dll）。 -->
-    <Platforms>x64</Platforms>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
     <!-- 未打包 + 自包含 WinAppRuntime：便于衍生 SAM.Worker 子进程与
          从 Steam 目录取 LoadLibrary，免 MSIX 身份与虚拟化。 -->
@@ -46,7 +39,7 @@
     <Content Include="Assets\SAM.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
