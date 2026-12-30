@@ -30,13 +30,13 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # changelog 需要 tag 历史
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: 解析版本号（tag 优先，手动触发回退 csproj Version）
         shell: pwsh
@@ -60,14 +60,14 @@ jobs:
         run: dotnet publish SAM.WinUI/SAM.WinUI.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:Version=$env:VERSION -o publish
 
       - name: 安装 vpk
-        run: dotnet tool install -g vpk
+        run: dotnet tool install -g vpk --version 1.2.161
 
       - name: 拉取上一版资产（增量更新基线；首发或上一版无资产时允许失败）
         run: vpk download github --repoUrl $env:REPO_URL --token ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
 
       - name: 打包（便携 zip + 全量/增量更新包；pdb 默认已剔除）
-        run: vpk pack -u $env:PACK_ID -v $env:VERSION -p publish --packTitle "Steam Achievement Manager" --mainExe SAM.WinUI.exe
+        run: vpk pack --runtime win-x64 -u $env:PACK_ID -v $env:VERSION -p publish --packTitle "Steam Achievement Manager" --mainExe SAM.WinUI.exe
 
       - name: 生成 update-manifest.json（minimumRequired 来自仓库根 update-policy.json）
         shell: pwsh

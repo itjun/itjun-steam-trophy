@@ -197,7 +197,7 @@ def vpk_exe() -> str:
     fallback = Path.home() / ".dotnet" / "tools" / ("vpk.exe" if sys.platform == "win32" else "vpk")
     if fallback.exists():
         return str(fallback)
-    die("未找到 vpk（先运行: dotnet tool install -g vpk）")
+    die("未找到 vpk（先运行: dotnet tool install -g vpk --version 1.2.161）")
 
 
 def build_changelog(version: str) -> str:
@@ -251,7 +251,7 @@ def cmd_pack(args) -> None:
     info("vpk pack（便携 zip + 更新包）...")
     run(
         [
-            vpk_exe(), "pack",
+            vpk_exe(), "pack", "--runtime", "win-x64",
             "-u", PACK_ID, "-v", version, "-p", str(publish_dir),
             "--packTitle", PACK_TITLE, "--mainExe", MAIN_EXE,
             "--outputDir", str(RELEASES_DIR),
